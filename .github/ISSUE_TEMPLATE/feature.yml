@@ -1,0 +1,63 @@
+name: 機能の追加・修正を Claude に依頼する
+description: 要件を書くと、Claude Code が実装してブランチにプッシュします
+title: ""
+body:
+  - type: textarea
+    id: instruction
+    attributes:
+      label: 依頼の文（先頭の @claude を消さないでください）
+      description: この文に「@claude」が入っていると、Claude が動き出します。
+      value: |
+        @claude 以下の要件で実装し、ブランチにコミットしてプッシュしてください。
+        確認の質問で止まらず、不明点は妥当な仕様を決めて進め、決めた内容を最後に報告してください。
+    validations:
+      required: true
+  - type: textarea
+    id: overview
+    attributes:
+      label: アプリ・変更の概要
+      description: 何のための、どんなものか。誰が、どこで使うか。
+    validations:
+      required: true
+  - type: textarea
+    id: functional
+    attributes:
+      label: 機能要件
+      description: できること（画面、操作、設定など）を箇条書きで。決まっていないことは「未定」と書く。
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: データ要件
+      description: 扱うデータ、項目、出典。出典が不確かなものは、そのことも書く。
+  - type: textarea
+    id: technical
+    attributes:
+      label: 技術要件
+      description: 使う技術、ファイル構成、守ること。
+      value: |
+        - HTML / CSS / JavaScript だけで作り、ビルド不要にする。
+        - 外部ライブラリ、CDN、外部 API は使わない。
+        - ファイル参照はすべて相対パス（例: ./style.css）。「/」で始まるパスは使わない（GitHub Pages の公開 URL がサブパスのため）。
+        - リポジトリ直下に空の .nojekyll を置く。
+        - .github/ フォルダは変更しない。
+        - スマホ（幅360px）から PC まで、画面が崩れないようにする。
+        - 画面の文言は日本語にする。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受け入れ条件
+      description: 「こうなっていれば完成」を、確認できる形で。
+      value: |
+        - ブラウザでコンソールにエラーが出ない。
+        - README.md に、使い方と、決めた仕様・未確認の点が書かれている。
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 備考（実装後に人が確認する項目）
+      description: 実機でしか確認できないこと、データの目視確認など。
