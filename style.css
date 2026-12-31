@@ -30,6 +30,7 @@ button { font-family: inherit; cursor: pointer; }
 .hud { display: flex; justify-content: space-between; gap: 8px; font-size: 18px; font-weight: bold; margin: 4px 4px 10px; }
 #board {
   position: relative;
+  border: 5px solid #e08a3c; transition: border-color .15s, box-shadow .15s, background .15s;
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
   background: #e9c98a; padding: 8px; border-radius: 22px;
 }
@@ -67,6 +68,7 @@ button { font-family: inherit; cursor: pointer; }
 @keyframes wiggle { from { transform: rotate(-2deg) scale(1); } to { transform: rotate(2deg) scale(1.05); } }
 
 .pop {
+  white-space: nowrap;
   position: absolute; z-index: 5; pointer-events: none; transform: translate(-50%, 0);
   padding: 2px 12px; border-radius: 999px; font-weight: bold; font-size: 22px; line-height: 1.3;
   color: #5a3a00; background: #f4b400; border: 3px solid #a87400; box-shadow: 0 2px 0 #a87400;
@@ -79,3 +81,33 @@ button { font-family: inherit; cursor: pointer; }
   70% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -26px) scale(1); }
 }
+
+/* いまの道具を、盤面・ラベル・ボタンの色でそろえて見せる */
+#board.tool-shovel { border-color: #e08a3c; box-shadow: 0 0 0 0 transparent; }
+#board.tool-salt { border-color: #3d9bd6; background: #dcecf4; box-shadow: 0 0 18px 4px rgba(61,155,214,.55); }
+.tool-label { margin: 0 auto 8px; width: fit-content; padding: 4px 16px; border-radius: 999px; font-weight: bold; font-size: 18px; color: #fff; transition: background .15s; }
+.tool-label.shovel { background: #e08a3c; }
+.tool-label.salt { background: #3d9bd6; }
+.tool { opacity: .6; filter: grayscale(.5); transform: scale(.96); transition: transform .12s, opacity .12s; }
+.tool.selected { opacity: 1; filter: none; transform: scale(1.05); box-shadow: 0 4px 10px rgba(0,0,0,.18); }
+.tool[data-tool=shovel].selected { border-color: #e08a3c; background: #ffe3c2; }
+.tool[data-tool=salt].selected { border-color: #3d9bd6; background: #d9eefb; }
+
+/* のこり 10 秒以下 */
+#hud-time { transition: color .2s; transform-origin: left center; }
+#hud-time.urgent { color: #d8301c; font-size: 26px; }
+#hud-time.beat { animation: beat .5s ease-out; }
+#vignette { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 46px 8px rgba(216,48,28,.5); transition: opacity .3s; z-index: 50; }
+#vignette.on { opacity: 1; animation: vig 1s ease-in-out infinite; }
+@keyframes beat { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes vig { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* 金の大物の演出 */
+.spark { transform-box: fill-box; transform-origin: center; animation: twinkle .9s ease-in-out infinite; }
+.glow { transform-box: fill-box; transform-origin: center; animation: glowpulse .7s ease-in-out infinite alternate; }
+.burst { transform-box: fill-box; transform-origin: center; animation: burst .55s ease-out forwards; }
+.cell.big-shell { animation: bigwiggle .3s ease-in-out infinite alternate; box-shadow: 0 0 0 3px #fff6c9, 0 0 18px 8px rgba(255,196,30,.95); }
+@keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.4) rotate(0deg); } 50% { opacity: 1; transform: scale(1.25) rotate(45deg); } }
+@keyframes glowpulse { from { opacity: .55; transform: scale(.88); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes burst { from { opacity: .95; transform: scale(.3); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes bigwiggle { from { transform: rotate(-3deg) scale(1.02); } to { transform: rotate(3deg) scale(1.1); } }

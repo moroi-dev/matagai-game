@@ -22,6 +22,7 @@
     boot:   { name: '長靴',     w: 20, ms: 1500, pen: 1 },
     asari:  { name: 'アサリ',   w: 25, ms: 1500, pts: 2 }
   };
+  var URGENT_SEC = 10;     // のこりこの秒数以下で、時間を強調する
   var BEST_KEY = 'matagai-best';
 
   var N = SIZE * SIZE;
@@ -93,6 +94,14 @@
   function bigWrap(c, inner) {
     return c.big ? '<g transform="translate(50 0) scale(1.3 1) translate(-50 0)">' + inner + '</g>' : inner;
   }
+  // きらきら（4つの角の星）。大物の演出
+  function sparkle(x, y, delay, size) {
+    return '<g transform="translate(' + x + ' ' + y + ') scale(' + (size || 1) + ')"><path class="spark" style="animation-delay:' + delay + 's" d="M0 -8 L2.2 -2.2 L8 0 L2.2 2.2 L0 8 L-2.2 2.2 L-8 0 L-2.2 -2.2Z" fill="#fff7c2" stroke="#f4b400" stroke-width="1.2" stroke-linejoin="round"/></g>';
+  }
+  function bigSparkles() {
+    return sparkle(16, 26, 0, 1.1) + sparkle(86, 44, .25, 1.3) + sparkle(22, 62, .5, 0.9) +
+      sparkle(80, 12, .7, 0.8) + sparkle(50, 6, .15, 0.9) + sparkle(90, 78, .4, 0.8);
+  }
   // 大物のバッジ（×3）
   function bigBadge() {
     return '<g><rect x="62" y="5" width="34" height="22" rx="11" fill="#f4b400" stroke="#a87400" stroke-width="2"/>' +
@@ -149,7 +158,7 @@
     } else if (c.shell) {
       // マテ貝が穴から顔を出している（穴の手前のふちで根もとを隠す）
       var grad = c.big ? 'url(#shellGradBig)' : 'url(#shellGrad)';
-      s += sandBase('#e9c88a') + bigWrap(c, holeBack() +
+      s += sandBase('#e9c88a') + (c.big ? '<circle class="glow" cx="50" cy="46" r="46" fill="url(#goldGlow)"/>' : '') + bigWrap(c, holeBack() +
         '<g transform="rotate(-12 50 76)">' +
         '<path d="M43 14 Q41 6 46 4 Q50 7 54 4 Q59 6 57 14 Z" fill="url(#fleshGrad)" stroke="#c98f86" stroke-width="1.4" stroke-linejoin="round"/>' +
         '<rect x="41" y="11" width="18" height="72" rx="4" fill="' + grad + '" stroke="' + (c.big ? '#8a5c0c' : '#7a5424') + '" stroke-width="1.8"/>' +
@@ -157,7 +166,8 @@
         '<path d="M44 12 V82" stroke="#5e3d14" stroke-opacity=".55" stroke-width="1.5"/>' +
         '<path d="M47.5 16 V70" stroke="#fff6d2" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/>' +
         '<ellipse cx="50" cy="11.5" rx="9" ry="2.4" fill="#5e3d14" fill-opacity=".75"/>' +
-        '</g>' + holeFront()) + (c.big ? bigBadge() : '');
+        '</g>' + holeFront()) +
+        (c.big ? '<circle class="burst" cx="50" cy="60" r="40" fill="none" stroke="#ffd23c" stroke-width="5"/>' + bigSparkles() + bigBadge() : '');
     } else if (c.creature) {
       // はずれの穴から、生き物が出ている
       s += sandBase('#e9c88a') + holeBack() + creatureSvg(c.creature) + holeFront();
@@ -168,7 +178,7 @@
         '<ellipse cx="50" cy="58" rx="28" ry="17.5" fill="#7a5230"/>' +
         '<ellipse cx="50" cy="60" rx="24" ry="14" fill="#3f2814"/>' +
         '<path d="M32 50 Q50 42 68 50" stroke="#fff" stroke-opacity=".18" stroke-width="3" fill="none" stroke-linecap="round"/>') +
-        (c.big ? bigBadge() : '');
+        (c.big ? sparkle(18, 30, 0, 1) + sparkle(84, 70, .4, 0.9) + bigBadge() : '');
     } else {
       // 掘ったけれど何もない（浅いくぼみ。穴よりずっと明るく、×じるしつき）
       s += sandBase('#dcb470') +
@@ -185,6 +195,7 @@
     c.el.innerHTML = svgFor(c);
     c.el.setAttribute('aria-label', 'マス ' + (i + 1));
     c.el.classList.toggle('has-shell', c.shell);
+    c.el.classList.toggle('big-shell', c.shell && c.big);
   }
 
   // ---- 盤面 ----
@@ -371,7 +382,21 @@
 
   // ---- 進行 ----
   function remaining() { return Math.max(0, (endAt - Date.now()) / 1000); }
-  function updateHud() { $('time').textContent = Math.ceil(remaining()); }
+  function updateHud() {
+    var sec = Math.ceil(remaining());
+    $('time').textContent = sec;
+    var urgent = running && sec <= URGENT_SEC;
+    $('hud-time').classList.toggle('urgent', urgent);
+    $('vignette').classList.toggle('on', urgent);
+    // 数字が変わるたびに、脈打つアニメーションをやり直す
+    if (urgent && $('hud-time').dataset.sec !== String(sec)) {
+      $('hud-time').dataset.sec = String(sec);
+      var el = $('hud-time');
+      el.classList.remove('beat');
+      void el.offsetWidth;
+      el.classList.add('beat');
+    }
+  }
   function show(id) {
     ['screen-start', 'screen-game', 'screen-result'].forEach(function (s) {
       $(s).classList.toggle('active', s === id);
@@ -379,6 +404,10 @@
   }
   function selectTool(t) {
     tool = t;
+    $('board').className = 'tool-' + t;
+    var lab = $('tool-label');
+    lab.className = 'tool-label ' + t;
+    lab.textContent = t === 'salt' ? 'いま：塩（穴にまく）' : 'いま：シャベル（砂を掘る）';
     var btns = document.querySelectorAll('.tool');
     for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('selected', btns[i].dataset.tool === t);
   }
@@ -406,6 +435,8 @@
   }
   function finish() {
     running = false;
+    $('vignette').classList.remove('on');
+    $('hud-time').classList.remove('urgent', 'beat');
     clearInterval(tick);
     cells.forEach(function (c) { clearTimeout(c.timer); clearTimeout(c.refill); });
     var best = getBest();
