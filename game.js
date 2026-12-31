@@ -76,7 +76,8 @@
     dig: function () { beep(180, 0.12, 'triangle', 0.2, 90); },
     salt: function () { beep(1800, 0.1, 'square', 0.04, 2600); },
     catchIt: function () { beep(660, 0.1, 'sine', 0.18); setTimeout(function () { beep(990, 0.16, 'sine', 0.18); }, 90); },
-    penalty: function () { beep(220, 0.3, 'sawtooth', 0.1, 110); }
+    penalty: function () { beep(220, 0.3, 'sawtooth', 0.1, 110); },
+    zap: function () { beep(1400, 0.22, 'sawtooth', 0.05, 180); setTimeout(function () { beep(900, 0.15, 'square', 0.04, 150); }, 90); }
   };
 
   // ---- 絵（SVG） ----
@@ -294,6 +295,44 @@
     breakCombo();
     closeHole(i);
   }
+  // まとめどりのとき、とれたマスどうしを、ギザギザのいなずまでつなぐ
+  var ZAP_MS = 600;
+  function zap(ids) {
+    var board = $('board');
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'zap-svg');
+    svg.setAttribute('width', board.clientWidth);
+    svg.setAttribute('height', board.clientHeight);
+    var pts = ids.map(function (k) {
+      var el = cells[k].el;
+      return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2 };
+    });
+    var d = '';
+    for (var s = 0; s + 1 < pts.length; s++) {
+      var a = pts[s], b = pts[s + 1];
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var nx = -dy / len, ny = dx / len;
+      var steps = Math.max(5, Math.round(len / 16));
+      d += 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1);
+      for (var t = 1; t < steps; t++) {
+        var f = t / steps;
+        var off = (Math.random() - 0.5) * 22;
+        d += ' L' + (a.x + dx * f + nx * off).toFixed(1) + ' ' + (a.y + dy * f + ny * off).toFixed(1);
+      }
+      d += ' L' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+    }
+    ['zap-glow', 'zap-core'].forEach(function (cls) {
+      var p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d);
+      p.setAttribute('class', cls);
+      svg.appendChild(p);
+    });
+    board.appendChild(svg);
+    ids.forEach(function (k) { flash(k, 'zapped'); });
+    setTimeout(function () { if (svg.parentNode) svg.parentNode.removeChild(svg); }, ZAP_MS);
+  }
   var CHAIN_NAMES = ['', '', 'ダブル', 'トリプル', 'クアッド'];
   // 顔を出しているマテ貝を1匹タップすると、出ているマテ貝がいっきにとれる（まとめどり）
   function catchShell(i) {
@@ -330,6 +369,7 @@
       text = (anyBig ? '大物！ ' : 'つかまえた！ ') + '+' + total + (maxBonus ? '（れんぞく +' + maxBonus + '）' : '');
     }
     say(text);
+    if (n >= 2) { zap(out); sfx.zap(); }
     out.forEach(function (k) { closeHole(k); });
   }
   // はずれの穴に塩をまくと、生き物が出てくる
