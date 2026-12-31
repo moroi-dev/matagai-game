@@ -7,6 +7,8 @@
   var PENALTY_SEC = 2;     // 穴のない所に塩をまいたときの減り時間
   var SIZE = 4;            // 4x4 マス
   var HOLES = 3;           // 穴の数
+  var REFILL_MS = 8000;    // 掘った「何もない」くぼみが砂に戻るまでの時間
+  var DIG_COOLDOWN_MS = 500; // 掘ったあと、次に掘れるまでの待ち時間
   var BEST_KEY = 'matagai-best';
 
   var N = SIZE * SIZE;
@@ -20,6 +22,7 @@
   var running = false;
   var tick = null;
   var msgTimer = null;
+  var nextDigAt = 0;
 
   // ---- 版番号 ----
   $('version').textContent = 'v' + (window.APP_VERSION || '?');
@@ -64,6 +67,13 @@
   function sandBase(fill) {
     return '<rect x="2" y="2" width="96" height="96" rx="22" fill="' + fill + '"/>';
   }
+  // 穴の奥（暗い楕円）と、手前のふち（貝の根もとを隠す）
+  function holeBack() {
+    return '<ellipse cx="50" cy="72" rx="31" ry="14" fill="#7a5230"/><ellipse cx="50" cy="72" rx="26" ry="10.5" fill="#3f2814"/>';
+  }
+  function holeFront() {
+    return '<path d="M19 72 A31 14 0 0 0 81 72 Q50 66 19 72 Z" fill="#dcb676" stroke="#c79a55" stroke-width="2" stroke-linejoin="round"/>';
+  }
   function svgFor(c) {
     var s = '<svg viewBox="0 0 100 100" aria-hidden="true">';
     if (!c.dug && !c.shell) {
@@ -73,20 +83,21 @@
         '<circle cx="50" cy="62" r="3" fill="#e8c585"/><circle cx="76" cy="72" r="2.5" fill="#e8c585"/>' +
         '<circle cx="24" cy="76" r="2.5" fill="#e8c585"/>';
     } else if (c.shell) {
-      // マテ貝が顔を出している
-      s += sandBase('#e9c88a') +
-        '<ellipse cx="50" cy="66" rx="30" ry="18" fill="#7a5230"/>' +
-        '<ellipse cx="50" cy="63" rx="26" ry="14" fill="#5b3b20"/>' +
-        '<rect x="36" y="8" width="28" height="62" rx="14" fill="#f2d9a6" stroke="#b07a3e" stroke-width="3"/>' +
-        '<path d="M36 22 h28 M36 34 h28 M36 46 h28" stroke="#c4904f" stroke-width="3" stroke-linecap="round"/>' +
-        '<path d="M44 12 v52" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>' +
-        '<ellipse cx="50" cy="70" rx="30" ry="9" fill="#e9c88a" fill-opacity="0"/>';
+      // マテ貝が穴から顔を出している（穴の手前のふちで、根もとを隠す）
+      s += sandBase('#e9c88a') + holeBack() +
+        '<g transform="rotate(-7 50 72)">' +
+        '<path d="M40 78 V22 Q40 13 47 13 H53 Q60 13 60 22 V78 Z" fill="url(#shellGrad)" stroke="#9a6a32" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M50 14 H53 Q59 14 59 22 V78 H50 Z" fill="#b9853f" fill-opacity=".28"/>' +
+        '<path d="M50 16 V78" stroke="#a8743a" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<path d="M41 30 Q50 33 59 30 M41 42 Q50 45 59 42 M41 54 Q50 57 59 54 M41 66 Q50 69 59 66" stroke="#c9994f" stroke-opacity=".7" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+        '<path d="M44 24 V64" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>' +
+        '<ellipse cx="50" cy="14" rx="10.5" ry="4.8" fill="#8a5a2a"/>' +
+        '<ellipse cx="50" cy="12.5" rx="7.5" ry="3.8" fill="#ffc4bb"/>' +
+        '<ellipse cx="50" cy="11.3" rx="3.6" ry="1.9" fill="#ffe8e2"/>' +
+        '</g>' + holeFront();
     } else if (c.hole) {
       // 掘って穴が見えた
-      s += sandBase('#e9c88a') +
-        '<ellipse cx="50" cy="55" rx="28" ry="20" fill="#7a5230"/>' +
-        '<ellipse cx="50" cy="58" rx="22" ry="14" fill="#4a2f18"/>' +
-        '<circle cx="42" cy="54" r="3" fill="#6b4627"/>';
+      s += sandBase('#e9c88a') + holeBack() + holeFront();
     } else {
       // 掘ったけれど何もない
       s += sandBase('#e0bb7a') +
@@ -112,7 +123,7 @@
       b.type = 'button';
       b.dataset.i = i;
       board.appendChild(b);
-      cells.push({ hole: false, dug: false, shell: false, timer: null, el: b });
+      cells.push({ hole: false, dug: false, shell: false, timer: null, refill: null, el: b });
     }
     board.onclick = function (e) {
       var b = e.target.closest ? e.target.closest('.cell') : null;
@@ -124,6 +135,7 @@
     for (var i = 0; i < N; i++) if (!cells[i].hole) cand.push(i);
     var pick = cand[Math.floor(Math.random() * cand.length)];
     var c = cells[pick];
+    clearTimeout(c.refill);
     c.hole = true; c.dug = false; c.shell = false;
     render(pick);
   }
@@ -148,14 +160,39 @@
     c.shell = false;
     render(i);
   }
+  function startRefill(i) {
+    var c = cells[i];
+    clearTimeout(c.refill);
+    c.refill = setTimeout(function () {
+      if (running && c.dug && !c.hole && !c.shell) { c.dug = false; render(i); }
+    }, REFILL_MS);
+  }
+  function catchShell(i) {
+    var c = cells[i];
+    sfx.catchIt();
+    clearTimeout(c.timer);
+    c.timer = null;
+    c.shell = false; c.hole = false; c.dug = false;
+    render(i);
+    score++;
+    $('score').textContent = score;
+    say('つかまえた！');
+    placeHole();
+  }
   function onCell(i) {
     if (!running) return;
     var c = cells[i];
+    // 顔を出しているマテ貝は、どの道具でもタップでつかまえる
+    if (c.shell) { catchShell(i); return; }
     if (tool === 'shovel') {
-      if (c.dug || c.shell) return;
+      var now = Date.now();
+      if (c.dug || now < nextDigAt) return;
+      nextDigAt = now + DIG_COOLDOWN_MS;
+      coolShovel();
       c.dug = true;
       sfx.dig();
       render(i);
+      if (!c.hole) startRefill(i);
     } else if (tool === 'salt') {
       flash(i, 'salted');
       if (c.hole) {
@@ -172,18 +209,12 @@
         say('穴がない！ -' + PENALTY_SEC + '秒');
         updateHud();
       }
-    } else if (tool === 'hand') {
-      if (!c.shell) return;
-      sfx.catchIt();
-      clearTimeout(c.timer);
-      c.timer = null;
-      c.shell = false; c.hole = false; c.dug = false;
-      render(i);
-      score++;
-      $('score').textContent = score;
-      say('つかまえた！');
-      placeHole();
     }
+  }
+  function coolShovel() {
+    var b = document.querySelector('[data-tool=shovel]');
+    b.classList.add('cooling');
+    setTimeout(function () { b.classList.remove('cooling'); }, DIG_COOLDOWN_MS);
   }
 
   // ---- 進行 ----
@@ -208,6 +239,7 @@
     $('score').textContent = 0;
     $('message').textContent = '';
     selectTool('shovel');
+    nextDigAt = 0;
     endAt = Date.now() + GAME_SECONDS * 1000;
     running = true;
     updateHud();
@@ -221,7 +253,7 @@
   function finish() {
     running = false;
     clearInterval(tick);
-    cells.forEach(function (c) { clearTimeout(c.timer); });
+    cells.forEach(function (c) { clearTimeout(c.timer); clearTimeout(c.refill); });
     var best = getBest();
     var isNew = score > best;
     if (isNew) { best = score; setBest(best); }

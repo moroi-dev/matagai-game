@@ -6,7 +6,7 @@
 <title>マテ貝ゲーム</title>
 <script>
 // 版番号はここだけで管理する。更新のたびに上げる（CSS / JS の読み込みにも付く）
-var APP_VERSION = '0.1';
+var APP_VERSION = '0.3';
 document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">');
 </script>
 </head>
@@ -17,8 +17,8 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
     <div class="howto">
       <p>① <b>シャベル</b>で砂を掘って、穴をさがす</p>
       <p>② 穴に<b>塩</b>をまくと、マテ貝が少しだけ顔を出す</p>
-      <p>③ すかさず<b>手</b>でつかまえよう！</p>
-      <p class="warn">穴のない所に塩をまくと、時間が減るよ</p>
+      <p>③ 顔を出している間に、<b>タップ</b>でつかまえよう！</p>
+      <p class="warn">穴のない所に塩をまくと、時間が減るよ。掘ったくぼみは、しばらくすると砂に埋まるよ</p>
     </div>
     <button id="btn-start" class="primary">スタート</button>
     <p class="best">最高スコア: <span id="best-start">0</span></p>
@@ -34,7 +34,6 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
     <div id="tools">
       <button class="tool selected" data-tool="shovel"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-shovel"/></svg><span>シャベル</span></button>
       <button class="tool" data-tool="salt"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-salt"/></svg><span>塩</span></button>
-      <button class="tool" data-tool="hand"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-hand"/></svg><span>手</span></button>
     </div>
   </section>
 
@@ -51,6 +50,11 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
 <!-- 道具アイコン -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <linearGradient id="shellGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7e8b4"/>
+      <stop offset=".55" stop-color="#e8c985"/>
+      <stop offset="1" stop-color="#cfa05c"/>
+    </linearGradient>
     <symbol id="ico-shovel" viewBox="0 0 40 40">
       <rect x="18" y="3" width="4" height="18" rx="2" fill="#a8743a"/>
       <rect x="13" y="2" width="14" height="4" rx="2" fill="#a8743a"/>
@@ -61,9 +65,6 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
       <rect x="12" y="4" width="16" height="8" rx="4" fill="#e86a6a"/>
       <circle cx="17" cy="7.5" r="1" fill="#fff"/><circle cx="23" cy="7.5" r="1" fill="#fff"/>
       <circle cx="20" cy="24" r="5" fill="#cfe3ee"/>
-    </symbol>
-    <symbol id="ico-hand" viewBox="0 0 40 40">
-      <path d="M12 22 v-9 a2.5 2.5 0 0 1 5 0 v6 v-9 a2.5 2.5 0 0 1 5 0 v9 v-6 a2.5 2.5 0 0 1 5 0 v12 q0 9 -8 9 h-3 q-6 0 -8 -6z" fill="#ffd9b8" stroke="#d99a6c" stroke-width="2" stroke-linejoin="round"/>
     </symbol>
   </defs>
 </svg>
