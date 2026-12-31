@@ -6,7 +6,7 @@
 <title>マテ貝ゲーム</title>
 <script>
 // 版番号はここだけで管理する。更新のたびに上げる（CSS / JS の読み込みにも付く）
-var APP_VERSION = '0.5';
+var APP_VERSION = '0.7';
 document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">');
 </script>
 </head>
@@ -18,9 +18,9 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
       <p>① <b>シャベル</b>で砂を掘って、穴をさがす</p>
       <p>② 穴に<b>塩</b>をまくと、マテ貝が少しだけ顔を出す</p>
       <p>③ 顔を出している間に、<b>タップ</b>でつかまえよう！</p>
-      <p>大きな穴の<b>大物</b>は 3 点。れんぞくで点が増えるよ</p>
-      <p>逃すと穴が埋まるよ。<b>カニ</b>にさわると時間が減るよ</p>
-      <p class="warn">塩は、掘って見えた穴にだけ効くよ。ほかにまくと時間が減るよ。掘ったくぼみは、しばらくすると砂に埋まるよ</p>
+      <p>金の<b>×3</b>の穴は大物（3 点）。れんぞくで点が増えるよ</p>
+      <p>穴には<b>はずれ</b>もあるよ。カニ・ヤドカリ・長靴にさわると時間が減る。アサリはおまけの 2 点！</p>
+      <p class="warn">塩は、掘って見えた穴にだけ効くよ。ほかにまくと時間が減るよ。逃すと穴は埋まるよ</p>
     </div>
     <button id="btn-start" class="primary">スタート</button>
     <p class="best">最高スコア: <span id="best-start">0</span></p>
@@ -60,6 +60,13 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
       <stop offset=".42" stop-color="#f1d792"/>
       <stop offset=".75" stop-color="#cfa254"/>
       <stop offset="1" stop-color="#7d5a28"/>
+    </linearGradient>
+    <linearGradient id="shellGradBig" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9a6a10"/>
+      <stop offset=".2" stop-color="#f0b429"/>
+      <stop offset=".45" stop-color="#ffe58a"/>
+      <stop offset=".75" stop-color="#e0a020"/>
+      <stop offset="1" stop-color="#8a5c0c"/>
     </linearGradient>
     <linearGradient id="fleshGrad" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#e9b9b0"/>
