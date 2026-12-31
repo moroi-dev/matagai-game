@@ -294,19 +294,43 @@
     breakCombo();
     closeHole(i);
   }
+  var CHAIN_NAMES = ['', '', 'ダブル', 'トリプル', 'クアッド'];
+  // 顔を出しているマテ貝を1匹タップすると、出ているマテ貝がいっきにとれる（まとめどり）
   function catchShell(i) {
-    var c = cells[i];
-    sfx.catchIt();
-    var wasBig = c.big;
-    combo++;
-    var bonus = Math.min(Math.floor(combo / COMBO_STEP), 3);
-    var pts = (wasBig ? BIG_POINTS : 1) + bonus;
-    score += pts;
+    var out = [];
+    for (var k = 0; k < N; k++) if (cells[k].shell) out.push(k);
+    if (out.indexOf(i) < 0) out.push(i);
+    var n = out.length;
+    var total = 0;
+    var anyBig = false;
+    var maxBonus = 0;
+    out.forEach(function (k) {
+      var c = cells[k];
+      var wasBig = c.big;
+      if (wasBig) anyBig = true;
+      combo++;
+      var bonus = Math.min(Math.floor(combo / COMBO_STEP), 3);
+      if (bonus > maxBonus) maxBonus = bonus;
+      var pts = (wasBig ? BIG_POINTS : 1) + bonus;
+      total += pts;
+      popBadge(k, '+' + pts, false);
+    });
+    var chain = n * (n - 1) / 2;   // 2匹+1、3匹+3、4匹+6
+    total += chain;
+    score += total;
     updateScore();
     updateCombo();
-    say((wasBig ? '大物！ ' : 'つかまえた！ ') + '+' + pts + (bonus ? '（れんぞく +' + bonus + '）' : ''));
-    popBadge(i, '+' + pts, false);
-    closeHole(i);
+    sfx.catchIt();
+    if (n >= 2) { setTimeout(function () { sfx.catchIt(); }, 160); }
+    if (n >= 3) { setTimeout(function () { sfx.catchIt(); }, 320); }
+    var text;
+    if (n >= 2) {
+      text = (CHAIN_NAMES[n] || n + '匹') + '！ まとめどり +' + chain + '（合計 +' + total + '）';
+    } else {
+      text = (anyBig ? '大物！ ' : 'つかまえた！ ') + '+' + total + (maxBonus ? '（れんぞく +' + maxBonus + '）' : '');
+    }
+    say(text);
+    out.forEach(function (k) { closeHole(k); });
   }
   // はずれの穴に塩をまくと、生き物が出てくる
   function pickCreature() {

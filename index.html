@@ -6,7 +6,7 @@
 <title>マテ貝ゲーム</title>
 <script>
 // 版番号はここだけで管理する。更新のたびに上げる（CSS / JS の読み込みにも付く）
-var APP_VERSION = '0.9';
+var APP_VERSION = '0.10';
 document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">');
 </script>
 </head>
@@ -17,7 +17,7 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
     <div class="howto">
       <p>① <b>シャベル</b>で砂を掘って、穴をさがす</p>
       <p>② 穴に<b>塩</b>をまくと、マテ貝が少しだけ顔を出す</p>
-      <p>③ 顔を出している間に、<b>タップ</b>でつかまえよう！</p>
+      <p>③ 顔を出している間に、<b>タップ</b>でつかまえよう！ 何匹か出ていれば、<b>いっきにとれて</b>ボーナス！</p>
       <p>金の<b>×3</b>の穴は大物（3 点）。れんぞくで点が増えるよ</p>
       <p>穴には<b>はずれ</b>もあるよ。カニ・ヤドカリ・長靴にさわると時間が減る。アサリはおまけの 2 点！</p>
       <p class="warn">塩は、掘って見えた穴にだけ効くよ。ほかにまくと時間が減るよ。逃すと穴は埋まるよ</p>
@@ -39,7 +39,7 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
       <button class="tool selected" data-tool="shovel"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-shovel"/></svg><span>シャベル</span></button>
       <button class="tool" data-tool="salt"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-salt"/></svg><span>塩</span></button>
     </div>
-    <p class="hint">顔を出したマテ貝は、どの道具でも<b>タップ</b>でつかまえられる</p>
+    <p class="hint">顔を出したマテ貝は、どの道具でも<b>タップ</b>でつかまえられる。複数出ていれば、<b>1匹タップでいっきにとれる</b></p>
   </section>
 
   <section id="screen-result" class="screen">
