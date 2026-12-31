@@ -9,6 +9,14 @@
   var HOLES = 3;           // 穴の数
   var REFILL_MS = 8000;    // 掘った「何もない」くぼみが砂に戻るまでの時間
   var DIG_COOLDOWN_MS = 500; // 掘ったあと、次に掘れるまでの待ち時間
+  var BIG_CHANCE = 0.2;     // 大物の穴ができる確率
+  var BIG_SHOW_MS = 1000;  // 大物が顔を出す時間
+  var BIG_POINTS = 3;      // 大物の得点
+  var COMBO_STEP = 3;      // 連続何匹ごとにボーナス +1 か（最大 +3）
+  var CRAB_MIN_MS = 4000;  // カニが出る間隔（短い方）
+  var CRAB_MAX_MS = 7000;  // カニが出る間隔（長い方）
+  var CRAB_SHOW_MS = 1500; // カニがいる時間
+  var CRAB_PENALTY_SEC = 2; // カニをさわったときの減り時間
   var BEST_KEY = 'matagai-best';
 
   var N = SIZE * SIZE;
@@ -23,6 +31,8 @@
   var tick = null;
   var msgTimer = null;
   var nextDigAt = 0;
+  var combo = 0;
+  var crabTimer = null;
 
   // ---- 版番号 ----
   $('version').textContent = 'v' + (window.APP_VERSION || '?');
@@ -74,6 +84,22 @@
   function holeFront() {
     return '<path d="M19 72 A31 14 0 0 0 81 72 Q50 66 19 72 Z" fill="#dcb676" stroke="#c79a55" stroke-width="2" stroke-linejoin="round"/>';
   }
+  // 大物は穴も貝も横に太くする
+  function bigWrap(c, inner) {
+    return c.big ? '<g transform="translate(50 0) scale(1.3 1) translate(-50 0)">' + inner + '</g>' : inner;
+  }
+  function crabSvg() {
+    return '<g stroke="#8a2a1c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M34 62 L24 70 M38 66 L30 76 M66 62 L76 70 M62 66 L70 76" fill="none"/>' +
+      '<path d="M36 56 L26 44 M64 56 L74 44" fill="none" stroke-width="3"/>' +
+      '<circle cx="24" cy="40" r="8" fill="#ee6a4c"/><circle cx="76" cy="40" r="8" fill="#ee6a4c"/>' +
+      '<path d="M24 40 L22 31 M76 40 L78 31" fill="none"/>' +
+      '<ellipse cx="50" cy="62" rx="20" ry="13" fill="#ee6a4c"/>' +
+      '<path d="M44 50 V45 M56 50 V45" fill="none"/>' +
+      '<circle cx="44" cy="43" r="4" fill="#fff"/><circle cx="56" cy="43" r="4" fill="#fff"/>' +
+      '<circle cx="44" cy="43.5" r="1.8" fill="#222" stroke="none"/><circle cx="56" cy="43.5" r="1.8" fill="#222" stroke="none"/>' +
+      '</g>';
+  }
   function svgFor(c) {
     var s = '<svg viewBox="0 0 100 100" aria-hidden="true">';
     if (!c.dug && !c.shell) {
@@ -84,7 +110,7 @@
         '<circle cx="24" cy="76" r="2.5" fill="#e8c585"/>';
     } else if (c.shell) {
       // マテ貝が穴から顔を出している（リアル寄り。穴の手前のふちで根もとを隠す）
-      s += sandBase('#e9c88a') + holeBack() +
+      s += sandBase('#e9c88a') + bigWrap(c, holeBack() +
         '<g transform="rotate(-12 50 76)">' +
         '<path d="M43 14 Q41 6 46 4 Q50 7 54 4 Q59 6 57 14 Z" fill="url(#fleshGrad)" stroke="#c98f86" stroke-width="1.4" stroke-linejoin="round"/>' +
         '<rect x="41" y="11" width="18" height="72" rx="4" fill="url(#shellGrad)" stroke="#7a5424" stroke-width="1.8"/>' +
@@ -92,10 +118,17 @@
         '<path d="M44 12 V82" stroke="#5e3d14" stroke-opacity=".55" stroke-width="1.5"/>' +
         '<path d="M47.5 16 V70" stroke="#fff6d2" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/>' +
         '<ellipse cx="50" cy="11.5" rx="9" ry="2.4" fill="#5e3d14" fill-opacity=".75"/>' +
-        '</g>' + holeFront();
+        '</g>' + holeFront());
+    } else if (c.crab) {
+      // カニが穴から出ている
+      s += sandBase('#e9c88a') + bigWrap(c, holeBack() + crabSvg() + holeFront());
     } else if (c.hole) {
       // 掘って穴が見えた（暗い穴）
-      s += sandBase('#e9c88a') + holeBack() + holeFront();
+      s += sandBase('#e9c88a') + bigWrap(c,
+        '<ellipse cx="50" cy="58" rx="33" ry="22" fill="#c79a55"/>' +
+        '<ellipse cx="50" cy="58" rx="28" ry="17.5" fill="#7a5230"/>' +
+        '<ellipse cx="50" cy="60" rx="24" ry="14" fill="#3f2814"/>' +
+        '<path d="M32 50 Q50 42 68 50" stroke="#fff" stroke-opacity=".18" stroke-width="3" fill="none" stroke-linecap="round"/>');
     } else {
       // 掘ったけれど何もない（浅いくぼみ。穴よりずっと明るく、×じるしつき）
       s += sandBase('#dcb470') +
@@ -124,7 +157,7 @@
       b.type = 'button';
       b.dataset.i = i;
       board.appendChild(b);
-      cells.push({ hole: false, dug: false, shell: false, timer: null, refill: null, el: b });
+      cells.push({ hole: false, dug: false, shell: false, big: false, crab: false, crabT: null, timer: null, refill: null, el: b });
     }
     board.onclick = function (e) {
       var b = e.target.closest ? e.target.closest('.cell') : null;
@@ -138,6 +171,7 @@
     var c = cells[pick];
     clearTimeout(c.refill);
     c.hole = true; c.dug = false; c.shell = false;
+    c.big = Math.random() < BIG_CHANCE;
     render(pick);
   }
 
@@ -154,12 +188,18 @@
     clearTimeout(msgTimer);
     msgTimer = setTimeout(function () { $('message').textContent = ''; }, 900);
   }
-  function hideShell(i) {
+  // 顔を出していたマテ貝が逃げる：穴は埋まり、別のマスに新しい穴ができる
+  function escapeShell(i) {
     var c = cells[i];
     clearTimeout(c.timer);
     c.timer = null;
-    c.shell = false;
+    c.shell = false; c.hole = false; c.dug = false; c.big = false;
     render(i);
+    combo = 0;
+    updateCombo();
+    sfx.penalty();
+    say('逃げられた… 穴が埋まった');
+    placeHole();
   }
   function startRefill(i) {
     var c = cells[i];
@@ -168,23 +208,64 @@
       if (running && c.dug && !c.hole && !c.shell) { c.dug = false; render(i); }
     }, REFILL_MS);
   }
+  function updateCombo() { $('combo').textContent = combo; }
+  function penalty(i, sec, text) {
+    sfx.penalty();
+    endAt -= sec * 1000;
+    flash(i, 'shake');
+    say(text + ' -' + sec + '秒');
+    combo = 0;
+    updateCombo();
+    updateHud();
+  }
   function catchShell(i) {
     var c = cells[i];
     sfx.catchIt();
     clearTimeout(c.timer);
     c.timer = null;
-    c.shell = false; c.hole = false; c.dug = false;
+    var wasBig = c.big;
+    var base = wasBig ? BIG_POINTS : 1;
+    combo++;
+    var bonus = Math.min(Math.floor(combo / COMBO_STEP), 3);
+    var pts = base + bonus;
+    c.shell = false; c.hole = false; c.dug = false; c.big = false;
     render(i);
-    score++;
+    score += pts;
     $('score').textContent = score;
-    say('つかまえた！');
+    updateCombo();
+    say((wasBig ? '大物！ ' : 'つかまえた！ ') + '+' + pts + (bonus ? '（れんぞく +' + bonus + '）' : ''));
     placeHole();
+  }
+  function removeCrab(i) {
+    var c = cells[i];
+    clearTimeout(c.crabT);
+    c.crabT = null;
+    if (c.crab) { c.crab = false; render(i); }
+  }
+  function scheduleCrab() {
+    clearTimeout(crabTimer);
+    crabTimer = setTimeout(spawnCrab, CRAB_MIN_MS + Math.random() * (CRAB_MAX_MS - CRAB_MIN_MS));
+  }
+  function spawnCrab() {
+    if (!running) return;
+    var cand = [];
+    for (var k = 0; k < N; k++) if (cells[k].hole && cells[k].dug && !cells[k].shell && !cells[k].crab) cand.push(k);
+    if (cand.length) {
+      var i = cand[Math.floor(Math.random() * cand.length)];
+      var c = cells[i];
+      c.crab = true;
+      render(i);
+      c.crabT = setTimeout(function () { removeCrab(i); }, CRAB_SHOW_MS);
+    }
+    scheduleCrab();
   }
   function onCell(i) {
     if (!running) return;
     var c = cells[i];
     // 顔を出しているマテ貝は、どの道具でもタップでつかまえる
     if (c.shell) { catchShell(i); return; }
+    // カニにさわると時間が減る
+    if (c.crab) { removeCrab(i); penalty(i, CRAB_PENALTY_SEC, 'カニだ！'); return; }
     if (tool === 'shovel') {
       var now = Date.now();
       if (c.dug || now < nextDigAt) return;
@@ -196,20 +277,16 @@
       if (!c.hole) startRefill(i);
     } else if (tool === 'salt') {
       flash(i, 'salted');
-      if (c.hole) {
+      // 塩が効くのは、掘って穴が見えているマスだけ
+      if (c.hole && c.dug) {
         sfx.salt();
-        c.dug = true;
         c.shell = true;
         render(i);
-        say('出た！ タップでつかまえて！');
+        say(c.big ? '大物が出た！ すぐタップ！' : '出た！ タップでつかまえて！');
         clearTimeout(c.timer);
-        c.timer = setTimeout(function () { hideShell(i); }, SHOW_MS);
+        c.timer = setTimeout(function () { escapeShell(i); }, c.big ? BIG_SHOW_MS : SHOW_MS);
       } else {
-        sfx.penalty();
-        endAt -= PENALTY_SEC * 1000;
-        flash(i, 'shake');
-        say('穴がない！ -' + PENALTY_SEC + '秒');
-        updateHud();
+        penalty(i, PENALTY_SEC, c.hole ? '先に掘ろう！' : '穴がない！');
       }
     }
   }
@@ -242,6 +319,9 @@
     $('message').textContent = '';
     selectTool('shovel');
     nextDigAt = 0;
+    combo = 0;
+    updateCombo();
+    scheduleCrab();
     endAt = Date.now() + GAME_SECONDS * 1000;
     running = true;
     updateHud();
@@ -255,7 +335,8 @@
   function finish() {
     running = false;
     clearInterval(tick);
-    cells.forEach(function (c) { clearTimeout(c.timer); clearTimeout(c.refill); });
+    clearTimeout(crabTimer);
+    cells.forEach(function (c) { clearTimeout(c.timer); clearTimeout(c.refill); clearTimeout(c.crabT); });
     var best = getBest();
     var isNew = score > best;
     if (isNew) { best = score; setBest(best); }

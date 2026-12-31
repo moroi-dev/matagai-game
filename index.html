@@ -6,7 +6,7 @@
 <title>マテ貝ゲーム</title>
 <script>
 // 版番号はここだけで管理する。更新のたびに上げる（CSS / JS の読み込みにも付く）
-var APP_VERSION = '0.4';
+var APP_VERSION = '0.5';
 document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">');
 </script>
 </head>
@@ -18,7 +18,9 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
       <p>① <b>シャベル</b>で砂を掘って、穴をさがす</p>
       <p>② 穴に<b>塩</b>をまくと、マテ貝が少しだけ顔を出す</p>
       <p>③ 顔を出している間に、<b>タップ</b>でつかまえよう！</p>
-      <p class="warn">穴のない所に塩をまくと、時間が減るよ。掘ったくぼみは、しばらくすると砂に埋まるよ</p>
+      <p>大きな穴の<b>大物</b>は 3 点。れんぞくで点が増えるよ</p>
+      <p>逃すと穴が埋まるよ。<b>カニ</b>にさわると時間が減るよ</p>
+      <p class="warn">塩は、掘って見えた穴にだけ効くよ。ほかにまくと時間が減るよ。掘ったくぼみは、しばらくすると砂に埋まるよ</p>
     </div>
     <button id="btn-start" class="primary">スタート</button>
     <p class="best">最高スコア: <span id="best-start">0</span></p>
@@ -27,7 +29,8 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
   <section id="screen-game" class="screen">
     <div class="hud">
       <div>のこり <span id="time">60</span> 秒</div>
-      <div>つかまえた <span id="score">0</span> 匹</div>
+      <div>れんぞく <span id="combo">0</span></div>
+      <div>スコア <span id="score">0</span> 点</div>
     </div>
     <div id="board" aria-label="砂浜"></div>
     <div id="message" aria-live="polite"></div>
@@ -40,7 +43,7 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
 
   <section id="screen-result" class="screen">
     <h2>しゅうりょう！</h2>
-    <p class="big"><span id="final-score">0</span> 匹</p>
+    <p class="big"><span id="final-score">0</span> 点</p>
     <p id="newbest" class="newbest" hidden>ハイスコア！</p>
     <p class="best">最高スコア: <span id="best-result">0</span></p>
     <button id="btn-retry" class="primary">もう一度</button>
