@@ -6,7 +6,7 @@
 <title>マテ貝ゲーム</title>
 <script>
 // 版番号はここだけで管理する。更新のたびに上げる（CSS / JS の読み込みにも付く）
-var APP_VERSION = '0.3';
+var APP_VERSION = '0.4';
 document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">');
 </script>
 </head>
@@ -35,6 +35,7 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
       <button class="tool selected" data-tool="shovel"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-shovel"/></svg><span>シャベル</span></button>
       <button class="tool" data-tool="salt"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-salt"/></svg><span>塩</span></button>
     </div>
+    <p class="hint">顔を出したマテ貝は、どの道具でも<b>タップ</b>でつかまえられる</p>
   </section>
 
   <section id="screen-result" class="screen">
@@ -51,9 +52,16 @@ document.write('<link rel="stylesheet" href="./style.css?v=' + APP_VERSION + '">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="shellGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#f7e8b4"/>
-      <stop offset=".55" stop-color="#e8c985"/>
-      <stop offset="1" stop-color="#cfa05c"/>
+      <stop offset="0" stop-color="#8a6430"/>
+      <stop offset=".18" stop-color="#d9b165"/>
+      <stop offset=".42" stop-color="#f1d792"/>
+      <stop offset=".75" stop-color="#cfa254"/>
+      <stop offset="1" stop-color="#7d5a28"/>
+    </linearGradient>
+    <linearGradient id="fleshGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9b9b0"/>
+      <stop offset=".45" stop-color="#ffe9e3"/>
+      <stop offset="1" stop-color="#e2aaa0"/>
     </linearGradient>
     <symbol id="ico-shovel" viewBox="0 0 40 40">
       <rect x="18" y="3" width="4" height="18" rx="2" fill="#a8743a"/>

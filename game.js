@@ -83,33 +83,34 @@
         '<circle cx="50" cy="62" r="3" fill="#e8c585"/><circle cx="76" cy="72" r="2.5" fill="#e8c585"/>' +
         '<circle cx="24" cy="76" r="2.5" fill="#e8c585"/>';
     } else if (c.shell) {
-      // マテ貝が穴から顔を出している（穴の手前のふちで、根もとを隠す）
+      // マテ貝が穴から顔を出している（リアル寄り。穴の手前のふちで根もとを隠す）
       s += sandBase('#e9c88a') + holeBack() +
-        '<g transform="rotate(-7 50 72)">' +
-        '<path d="M40 78 V22 Q40 13 47 13 H53 Q60 13 60 22 V78 Z" fill="url(#shellGrad)" stroke="#9a6a32" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M50 14 H53 Q59 14 59 22 V78 H50 Z" fill="#b9853f" fill-opacity=".28"/>' +
-        '<path d="M50 16 V78" stroke="#a8743a" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<path d="M41 30 Q50 33 59 30 M41 42 Q50 45 59 42 M41 54 Q50 57 59 54 M41 66 Q50 69 59 66" stroke="#c9994f" stroke-opacity=".7" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
-        '<path d="M44 24 V64" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>' +
-        '<ellipse cx="50" cy="14" rx="10.5" ry="4.8" fill="#8a5a2a"/>' +
-        '<ellipse cx="50" cy="12.5" rx="7.5" ry="3.8" fill="#ffc4bb"/>' +
-        '<ellipse cx="50" cy="11.3" rx="3.6" ry="1.9" fill="#ffe8e2"/>' +
+        '<g transform="rotate(-12 50 76)">' +
+        '<path d="M43 14 Q41 6 46 4 Q50 7 54 4 Q59 6 57 14 Z" fill="url(#fleshGrad)" stroke="#c98f86" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<rect x="41" y="11" width="18" height="72" rx="4" fill="url(#shellGrad)" stroke="#7a5424" stroke-width="1.8"/>' +
+        '<path d="M42 18 H58 M42 23 H58 M42 28 H58 M42 33 H58 M42 38 H58 M42 43 H58 M42 48 H58 M42 53 H58 M42 58 H58 M42 63 H58 M42 68 H58 M42 73 H58" stroke="#6e4a1c" stroke-opacity=".28" stroke-width="1"/>' +
+        '<path d="M44 12 V82" stroke="#5e3d14" stroke-opacity=".55" stroke-width="1.5"/>' +
+        '<path d="M47.5 16 V70" stroke="#fff6d2" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<ellipse cx="50" cy="11.5" rx="9" ry="2.4" fill="#5e3d14" fill-opacity=".75"/>' +
         '</g>' + holeFront();
     } else if (c.hole) {
-      // 掘って穴が見えた
+      // 掘って穴が見えた（暗い穴）
       s += sandBase('#e9c88a') + holeBack() + holeFront();
     } else {
-      // 掘ったけれど何もない
-      s += sandBase('#e0bb7a') +
-        '<ellipse cx="50" cy="55" rx="30" ry="22" fill="#d2a862"/>' +
-        '<ellipse cx="50" cy="52" rx="24" ry="16" fill="#e8c88c"/>' +
-        '<path d="M38 52 q12 8 24 0" stroke="#c19a55" stroke-width="3" fill="none" stroke-linecap="round"/>';
+      // 掘ったけれど何もない（浅いくぼみ。穴よりずっと明るく、×じるしつき）
+      s += sandBase('#dcb470') +
+        '<ellipse cx="50" cy="54" rx="36" ry="30" fill="#c79a55"/>' +
+        '<ellipse cx="52" cy="58" rx="31" ry="24" fill="#ecd09a"/>' +
+        '<path d="M30 44 Q50 34 72 44" stroke="#a9803f" stroke-width="3" fill="none" stroke-linecap="round" stroke-opacity=".7"/>' +
+        '<path d="M41 49 L59 67 M59 49 L41 67" stroke="#b48a47" stroke-width="5" stroke-linecap="round"/>' +
+        '<circle cx="28" cy="72" r="2.4" fill="#bd9150"/><circle cx="74" cy="72" r="2.2" fill="#bd9150"/><circle cx="70" cy="34" r="2" fill="#bd9150"/>';
     }
     return s + '</svg>';
   }
   function render(i) {
     cells[i].el.innerHTML = svgFor(cells[i]);
     cells[i].el.setAttribute('aria-label', 'マス ' + (i + 1));
+    cells[i].el.classList.toggle('has-shell', cells[i].shell);
   }
 
   // ---- 盤面 ----
@@ -200,6 +201,7 @@
         c.dug = true;
         c.shell = true;
         render(i);
+        say('出た！ タップでつかまえて！');
         clearTimeout(c.timer);
         c.timer = setTimeout(function () { hideShell(i); }, SHOW_MS);
       } else {
